@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Alumni Birthday Hub – Enhanced</title>
+<meta name="description" content="Enhanced Alumni Birthday Hub with profiles, messaging, password reset, and more"/>
+<!-- Allow the frontend to connect to the local API/devtools on localhost:5000 while keeping other sources restricted -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' http://localhost:5000 ws://localhost:5000; frame-ancestors 'none';">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+<div class="wrap">
+  <div class="header">
+    <div class="brand">
+      <div class="logo">AH</div>
+      <div class="hmeta"><h1>Alumni Birthday Hub</h1><p class="small">Connect • Celebrate • Remember</p></div>
+    </div>
+    <div class="controls">
+      <button id="themeToggle" class="btn ghost">🌙 Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="layout" id="mainLayout">
+    <!-- AUTH CARD -->
+    <div id="authCard" class="card centered"></div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="adminDash" style="display:none">
+      <div class="tab-nav">
+        <button class="tab-btn active" data-tab="approvals">Pending Approvals</button>
+        <button class="tab-btn" data-tab="templates">Templates</button>
+        <button class="tab-btn" data-tab="users">All Users</button>
+      </div>
+
+      <div id="approvalsTab" class="tab-content">
+        <section class="card">
+          <div class="section-title"><h2>Pending approvals</h2><div class="small">Approve or decline new alumni</div></div>
+          <div id="pendingList" class="list"></div>
+        </section>
+      </div>
+
+      <div id="templatesTab" class="tab-content" style="display:none">
+        <section class="card">
+          <div class="section-title"><h2>Manage templates</h2><div class="small">Birthday message templates</div></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <input id="newTemplate" placeholder="New template text" style="flex:1">
+            <button id="addTemplateBtn" class="btn">Add Template</button>
+          </div>
+          <div id="templateList" class="list"></div>
+        </section>
+      </div>
+
+      <div id="usersTab" class="tab-content" style="display:none">
+        <section class="card">
+          <div class="section-title"><h2>All Users</h2><div class="small" id="userCount">0 users</div></div>
+          <div id="allUsersList"></div>
+        </section>
+      </div>
+
+      <div style="margin-top:12px"><button id="adminLogout" class="btn ghost">Logout</button></div>
+    </div>
+
+    <!-- ALUMNI DASHBOARD -->
+    <div id="alumniDash" style="display:none">
+      <div class="tab-nav">
+        <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="tab-btn" data-tab="users">Alumni</button>
+        <button class="tab-btn" data-tab="messages">Messages<span id="msgBadge" class="notification-badge" style="display:none">0</span></button>
+        <button class="tab-btn" data-tab="profile">Profile</button>
+      </div>
+
+      <!-- Dashboard Tab -->
+      <div id="dashboardTab" class="tab-content">
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+          <div>
+            <section class="card" style="margin-bottom:16px">
+              <div class="section-title"><h2>Welcome, <span id="alumniUserName"></span>! 🎉</h2></div>
+              <div id="todayBirthdays"></div>
+            </section>
+
+            <section class="card">
+              <div class="section-title"><h2>Upcoming Birthdays</h2>
+                <select id="upcomingWindow">
+                  <option value="7">Next 7 days</option>
+                  <option value="14">Next 14 days</option>
+                  <option value="30">Next 30 days</option>
+                </select>
+              </div>
+              <div id="upcomingList" class="list"></div>
+            </section>
+          </div>
+
+          <div>
+            <section class="card" style="margin-bottom:16px">
+              <div class="section-title"><h3>Quick Stats</h3></div>
+              <div style="display:grid;gap:8px">
+                <div class="list-item"><div><strong id="statTotal">0</strong><div class="small">Total alumni</div></div></div>
+                <div class="list-item"><div><strong id="statUpcoming">0</strong><div class="small">Upcoming birthdays</div></div></div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="section-title"><h2>Birthday Calendar 🗓️</h2></div>
+              <div class="calendar-controls">
+                <button id="prevMonth">←</button>
+                <h4 id="currentMonthYear" style="margin:0;font-size:14px"></h4>
+                <button id="nextMonth">→</button>
+              </div>
+              <div id="calendarView"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users Tab -->
+      <div id="usersTab" class="tab-content" style="display:none">
+        <section class="card">
+          <div class="section-title"><h2>All Alumni</h2><div class="small">Connect with friends</div></div>
+          <div id="alumniUsersList"></div>
+        </section>
+      </div>
+
+      <!-- Messages Tab -->
+      <div id="messagesTab" class="tab-content" style="display:none">
+        <section class="card">
+          <div class="section-title"><h2>Messages</h2><div class="small">Birthday wishes & chats</div></div>
+          <div style="display:grid;grid-template-columns:1fr 2fr;gap:16px">
+            <div>
+              <h4>Conversations</h4>
+              <div id="conversationsList"></div>
+            </div>
+            <div>
+              <div id="chatArea" style="display:none">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid rgba(0,0,0,0.06)">
+                  <img id="chatUserPic" class="profile-pic-small" src="" alt="">
+                  <div>
+                    <strong id="chatUserName"></strong>
+                    <div class="small" id="chatUserBday"></div>
+                  </div>
+                </div>
+                <div class="chat-container">
+                  <div class="chat-messages" id="chatMessages"></div>
+                  <div class="chat-input">
+                    <input id="messageInput" placeholder="Type a message..." style="flex:1">
+                    <button id="sendMessageBtn" class="btn">Send</button>
+                  </div>
+                </div>
+              </div>
+              <div id="noChat" style="text-align:center;padding:40px;color:var(--muted)">
+                Select a conversation to start chatting
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Profile Tab -->
+      <div id="profileTab" class="tab-content" style="display:none">
+        <section class="card" style="max-width:700px;margin:0 auto">
+          <div class="section-title"><h2>My Profile</h2></div>
+          <div style="display:flex;gap:24px;align-items:start" class="profile-layout">
+            <div style="text-align:center" class="profile-pic-section">
+              <img id="profilePicPreview" class="profile-pic" src="https://ui-avatars.com/api/?name=User&size=160" alt="Profile">
+              <input type="file" id="profilePicInput" accept="image/*" style="display:none">
+              <button id="changePicBtn" class="btn ghost" style="margin-top:8px;font-size:12px">Change Photo</button>
+            </div>
+            <div style="flex:1" class="profile-form-section">
+              <div class="field"><label>Full Name</label><input id="profileName" readonly></div>
+              <div class="field"><label>Username</label><input id="profileUsername" readonly></div>
+              <div class="field"><label>Email</label><input id="profileEmail" type="email"></div>
+              <div class="field"><label>Date of Birth</label><input id="profileDOB" type="date"></div>
+              <div style="display:flex;gap:8px">
+                <button id="saveProfileBtn" class="btn">Save Changes</button>
+                <button id="cancelProfileBtn" class="btn ghost">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div style="margin-top:12px"><button id="alumniLogout" class="btn ghost">Logout</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+<div id="resetPasswordModal" class="modal">
+  <div class="modal-content">
+    <h2>Reset Password</h2>
+    <div class="field"><label>Email or Username</label><input id="resetIdentifier" type="text"></div>
+    <div style="display:flex;gap:8px">
+      <button id="resetSubmitBtn" class="btn">Reset Password</button>
+      <button id="resetCancelBtn" class="btn ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirmDetailsModal" class="modal">
+  <div class="modal-content">
+    <h2>Confirm Your Details</h2>
+    <p class="small">Please verify your information before proceeding:</p>
+    <div id="confirmDetailsContent"></div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="confirmYesBtn" class="btn">Confirm</button>
+      <button id="confirmNoBtn" class="btn ghost">Edit</button>
+    </div>
+  </div>
+</div>
+
+<div id="birthdayModal" class="modal">
+  <div class="modal-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 id="birthdayModalTitle" style="margin:0">🎂 Birthdays</h2>
+      <button id="closeBirthdayModal" class="btn ghost" style="padding:8px 12px">✕</button>
+    </div>
+    <div id="birthdayModalContent"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
